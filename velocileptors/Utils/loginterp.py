@@ -11,21 +11,18 @@ def loginterp(x, y):
     Updated since scipy no longer supports "derivative" and wants us to use a new spline object (???).
     '''
 
-    # Find left most point with two consecutive points of the same sign, and same for right
-    lp = 0
-    while np.sign(y[lp]) != np.sign(y[lp+1]):
-        if lp < len(x) - 2:
-            lp += 1
-        else:
-            raise Exception("The input points never stop changing sign!")
-    
-    rp = len(x) - 1
-    while np.sign(y[rp]) != np.sign(y[rp-1]):
-        if rp > 2:
-            rp -= 1
-        else:
-            raise Exception("The input points never stop changing sign!")
-            
+    # Find consecutive nonzero points with the same sign.
+    signs = np.sign(y)
+    stable = np.flatnonzero(
+        (signs[:-1] != 0) & (signs[:-1] == signs[1:])
+    )
+
+    if stable.size == 0:
+        raise ValueError("No valid nonzero extrapolation boundaries.")
+
+    lp = stable[0]
+    rp = stable[-1] + 1
+
     #print(lp, rp)
 
     # This spline forces the second log derivative at the boundaries to be zero
